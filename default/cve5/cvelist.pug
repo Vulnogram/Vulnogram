@@ -263,7 +263,8 @@ mixin listIds
                     tr(data=c.state)
                         td
                             input.cve-select-cb(type="checkbox" data=c.cve_id onchange="cveSelectionChanged()")
-                        td
+                        - var cveSortKey = c.cve_id.replace(/(\d+)$/, function (n) { return ('00000000' + n).slice(-8); });
+                        td(data-sort=cveSortKey)
                             if editable
                                 if canInlineLoad
                                     //- no inline onclick (CSP): portal.js delegates clicks on [data-cve-id] to cveLoad
