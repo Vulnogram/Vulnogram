@@ -1,7 +1,7 @@
 // Common alert dialog helper, loaded on every page from views/head.pug.
 // Depends on the #alertDialog markup rendered by views/layout.pug.
 
-function showAlert(msg, smallmsg, timer, showCancel) {
+function showAlert(msg, smallmsg, timer, showCancel, kind) {
     var errMsgElem = document.getElementById("errMsg");
     if (errMsgElem) errMsgElem.textContent = "";
     var infoMsgElem = document.getElementById("infoMsg");
@@ -13,7 +13,9 @@ function showAlert(msg, smallmsg, timer, showCancel) {
         temp1.setAttribute("onclick", "document.getElementById('alertDialog').close();");
         document.getElementById("alertCancel").style.display = "none";
     }
-    document.getElementById("alertMessage").innerText = msg;
+    var alertMessage = document.getElementById("alertMessage");
+    alertMessage.className = kind == "success" ? "vgi-ok" : "vgi-alert";
+    alertMessage.innerText = msg;
     if (smallmsg)
         document.getElementById("smallAlert").innerText = smallmsg;
     else

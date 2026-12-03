@@ -1563,9 +1563,9 @@ function cvePublishErrorMessage(e) {
     }
 }
 
-function cveAlert(title, message, timer) {
+function cveAlert(title, message, timer, kind) {
     if (typeof showAlert === 'function') {
-        showAlert(title, message, timer);
+        showAlert(title, message, timer, undefined, kind);
         return;
     }
     var text = message ? (title + ': ' + message) : title;
@@ -2546,7 +2546,7 @@ async function cvePost() {
                 var publishMessage = ret.message ? ret.message : "Successfully submitted " + j.cveMetadata.cveId;
                 var cveRecordUrl = (csCache.portalType == 'test' ? 'https://test.cve.org/cverecord?id=' : 'https://vulnogram.org/seaview/?') + j.cveMetadata.cveId;
                 var countdownSecs = 5;
-                cveAlert("CVE Record is Published", publishMessage + "\nOpening CVE record in " + countdownSecs + " seconds...", 10000);
+                cveAlert("CVE Record is Published", publishMessage + "\nOpening CVE record in " + countdownSecs + " seconds...", 10000, "success");
                 var smallAlertEl = document.getElementById('smallAlert');
                 var countdownInterval = setInterval(function () {
                     countdownSecs--;
