@@ -265,6 +265,58 @@ module.exports = {
                 1 1 1 0 = ok
                 1 1 1 1 = ok
                 */
+                if (Array.isArray(value.versions) && value.versions.length > 1) {
+                    var parseVersion = function (v) {
+                        if (typeof v !== 'string') return null;
+                        var m = v.trim().match(/^(\d+)\.(\d+)\.(\d+)$/);
+                        return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
+                    };
+                    var compareVersion = function (a, b) {
+                        for (var k = 0; k < 3; k++) {
+                            if (a[k] !== b[k]) return a[k] - b[k];
+                        }
+                        return 0;
+                    };
+                    var getRange = function (entry) {
+                        if (!entry || entry.versionType !== 'semver') return null;
+                        var start = (entry.version === '0' || entry.version === '*') ? [0, 0, 0] : parseVersion(entry.version);
+                        if (!start) return null;
+                        var end = null;
+                        var inclusive = true;
+                        if (entry.lessThan !== undefined && entry.lessThan !== '') {
+                            end = parseVersion(entry.lessThan);
+                            inclusive = false;
+                        } else if (entry.lessThanOrEqual !== undefined && entry.lessThanOrEqual !== '') {
+                            end = parseVersion(entry.lessThanOrEqual);
+                        } else {
+                            end = start;
+                        }
+                        if (!end) return null;
+                        return { start: start, end: end, inclusive: inclusive };
+                    };
+                    var overlaps = function (a, b) {
+                        var aBeforeBEnd = compareVersion(a.start, b.end) < 0 || (b.inclusive && compareVersion(a.start, b.end) === 0);
+                        var bBeforeAEnd = compareVersion(b.start, a.end) < 0 || (a.inclusive && compareVersion(b.start, a.end) === 0);
+                        return aBeforeBEnd && bBeforeAEnd;
+                    };
+                    var ranges = [];
+                    for (var vi = 0; vi < value.versions.length; vi++) {
+                        var range = getRange(value.versions[vi]);
+                        if (range) ranges.push({ index: vi, range: range });
+                    }
+                    for (var ri = 0; ri < ranges.length; ri++) {
+                        for (var rj = ri + 1; rj < ranges.length; rj++) {
+                            if (overlaps(ranges[ri].range, ranges[rj].range)) {
+                                errors.push({
+                                    path: path + '.versions.' + ranges[rj].index + '.version',
+                                    property: 'format',
+                                    message: 'This range overlaps with the entry that starts at ' + value.versions[ranges[ri].index].version
+                                });
+                                break;
+                            }
+                        }
+                    }
+                }
             }
             if(schema.id == "vE") {
                 if(value.lessThan != undefined && value.lessThanOrEqual != undefined) {
