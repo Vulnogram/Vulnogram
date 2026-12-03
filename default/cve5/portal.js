@@ -2398,6 +2398,52 @@ async function cveEnsurePublishSession() {
     return true;
 }
 
+var cveAjvValidate = null;
+
+function cveAjvErrors(cna) {
+    if (!cna || typeof Ajv === 'undefined' || typeof docSchema === 'undefined') {
+        return null;
+    }
+    if (!cveAjvValidate) {
+        try {
+            var schema = JSON.parse(JSON.stringify(docSchema));
+            var formats = {};
+            (function walk(node) {
+                if (node && typeof node === 'object') {
+                    if (typeof node.$ref === 'string' && node.$ref.charAt(0) !== '#') {
+                        delete node.$ref;
+                    }
+                    if (typeof node.format === 'string') {
+                        formats[node.format] = true;
+                    }
+                    Object.keys(node).forEach(function (key) {
+                        walk(node[key]);
+                    });
+                }
+            })(schema);
+            var ajv = new Ajv({ allErrors: true, strict: false });
+            var knownFormats = ajv._formats || ajv.formats || {};
+            Object.keys(formats).forEach(function (format) {
+                if (!knownFormats[format]) {
+                    try {
+                        ajv.addFormat(format, function () { return true; });
+                    } catch (e) { }
+                }
+            });
+            ajv.addSchema(schema, 'cve5');
+            cveAjvValidate = ajv.compile({ $ref: 'cve5#/definitions/cnaPublishedContainer' });
+        } catch (e) {
+            return null;
+        }
+    }
+    if (cveAjvValidate(cna)) {
+        return null;
+    }
+    return (cveAjvValidate.errors || []).map(function (e) {
+        return { location: e.instancePath || e.dataPath || '/', param: e.keyword, msg: e.message };
+    });
+}
+
 async function cveSubmitDocToPortal(doc) {
     var j = cvePreparePublishDoc(doc);
     if (!j || !j.cveMetadata || !j.cveMetadata.cveId) {
@@ -2406,6 +2452,14 @@ async function cveSubmitDocToPortal(doc) {
     var cveId = j.cveMetadata.cveId;
     var cveState = j.cveMetadata.state == 'REJECTED' ? 'REJECTED' : 'PUBLISHED';
     var cnaContainer = (j.containers && j.containers.cna) ? j.containers.cna : {};
+    var ajvErrors = cveAjvErrors(cnaContainer);
+    if (ajvErrors) {
+        throw {
+            error: 'INVALID_JSON_SCHEMA',
+            message: 'CVE cnaContainer JSON schema validation FAILED.',
+            details: ajvErrors
+        };
+    }
     var latestId = await csClient.getCveId(cveId);
     var isReserved = latestId && latestId.state == 'RESERVED';
     var ret = null;
