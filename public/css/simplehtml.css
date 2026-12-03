@@ -155,3 +155,16 @@
     background: var(--bg2);
     border-color: var(--acc);
 }
+
+.vgh-plain {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: auto;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.vgh-toolbar button:disabled {
+    opacity: 0.4;
+}
