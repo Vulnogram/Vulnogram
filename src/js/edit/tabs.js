@@ -25,6 +25,7 @@ if (typeof(defaultTab) !== 'undefined') {
     }
 }
 var insync = false;
+var pendingEditorValue;
 
 function Tabs(tabGroupId, tabOpts, primary) {
     var elem = document.getElementById(tabGroupId);
@@ -297,13 +298,22 @@ var defaultTabs = {
     editorTab: {
         setValue: function (val) {
             insync = true;
-            docEditor.setValue(val);
-            insync = false;
+            pendingEditorValue = val;
+            loadJSON(val, null, undefined, undefined, function () {
+                pendingEditorValue = undefined;
+                insync = false;
+            });
         },
         getValue: function () {
+            if (pendingEditorValue !== undefined) {
+                return pendingEditorValue;
+            }
             return docEditor.getValue();
         },
         validate: function (x) {
+            if (pendingEditorValue !== undefined) {
+                return 1;
+            }
             var errors = [];
             if (x) {
                 errors = docEditor.validate(x);
