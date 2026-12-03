@@ -290,6 +290,8 @@ mixin listIds
                                     a.fbn.vgi-del(data=c.cve_id onclick="cveReject(this, event)", title="Reject this CVE ID",) &nbsp;
                                 else if c.state == 'PUBLISHED'
                                     a.fbn.vgi-del(data=c.cve_id onclick="showAlert('Rejecting published record', 'To reject this published record, open this in the editor, click the Reject ID button at the bottom')", title="Reject this CVE ID!",) &nbsp;
+                                else if canInlineLoad
+                                    a.fbn.vgi-edit(data=c.cve_id onclick="cveReedit(this, event)", title="Re-edit this rejected CVE ID",) &nbsp;
                                 else
                                     i.vgi-no.tgrey(title="This ID is already rejected!") &nbsp;
     else
