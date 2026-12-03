@@ -1098,6 +1098,55 @@ async function cveReserve(yearOffset, number) {
     }
 }
 
+async function cveClone(elem, event) {
+    if (event) event.preventDefault();
+    var cveId = elem && elem.getAttribute('data');
+    if (!cveId) return;
+    var loadFeedback = new feedback(document.getElementById('cveList'), 'spinner');
+    try {
+        var source = null;
+        if (csClient && typeof csClient.getCve === 'function') {
+            try {
+                var res = await csClient.getCve(cveId);
+                if (res && res.containers) {
+                    source = cveFixForVulnogram(res);
+                }
+            } catch (e) {
+                if (e != '404' && e.error != 'CVE_RECORD_DNE') {
+                    throw e;
+                }
+            }
+        }
+        if (!source) {
+            source = await cveFetchRawFromCveOrg(cveId);
+        }
+        if (!source || !source.containers || !source.containers.cna) {
+            cveShowError({ error: 'Not cloneable', message: 'No CNA container was found for ' + cveId + '.' });
+            return;
+        }
+        var ids = await cveReserve(0, 1);
+        if (!ids || !ids.length) {
+            cveShowError({ error: 'No CVE ID', message: 'Could not reserve a CVE ID for the clone.' });
+            return;
+        }
+        var newId = ids[0].cve_id;
+        var doc = {
+            cveMetadata: {
+                cveId: newId,
+                assigner: csCache && csCache.orgInfo ? csCache.orgInfo.UUID : '',
+                state: 'PUBLISHED'
+            },
+            containers: { cna: JSON.parse(JSON.stringify(source.containers.cna)) }
+        };
+        cveLoadIntoEditor(doc, newId, 'Cloned ' + cveId + ' as ' + newId, publicEditorOption);
+        cveRefreshQuota();
+    } catch (e) {
+        portalErrorHandler(e);
+    } finally {
+        loadFeedback.cancel();
+    }
+}
+
 async function cveSelectLoad(event) {
     event.preventDefault();
     var loadFeedback = new feedback(document.getElementById('load1'), 'text', 'Loading...');
