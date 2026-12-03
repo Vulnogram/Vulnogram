@@ -885,6 +885,9 @@ JSONEditor.defaults.editors.simplehtml = class simplehtml extends JSONEditor.def
         if (placeholder) {
             options.placeholder = placeholder;
         }
+        if (this.options && this.options.plainText) {
+            options.plainText = true;
+        }
         this.simpleHtml = new SimpleHtml(this.simpleHtmlHost, options);
 
         var syncValue = function () {
