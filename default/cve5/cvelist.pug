@@ -54,7 +54,14 @@ mixin cveErrors
             b.gap=err
         else
             h3=err.message
-            if err.details
+            if err.details && err.details.errors
+                ol.gap
+                    each d, i in err.details.errors
+                        li
+                            b= d.instancePath || d.dataPath || '/'
+                            | : 
+                            =d.message
+            else if err.details
                 ol.gap
                     each d, i in err.details
                         li= d.location
