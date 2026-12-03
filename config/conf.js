@@ -20,6 +20,7 @@ module.exports = {
 
     classification: 'Confidential INTERNAL USE ONLY',
     copyright: '© Example Org. Made with ' + package.name + ' ' + package.version,
+    sourceURL: '',
 
     // Uncomment this line and set a random string to allow unauthenticated access to draft CVE entries that are in review-ready or publish-ready state via /review/<token>/ or /review/<token>/CVE-ID
     // This may be useful to share a link to the draft for internal reviews and only those with the link have access to the drafts.
