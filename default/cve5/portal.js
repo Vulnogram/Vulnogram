@@ -1408,6 +1408,30 @@ async function cveReject(elem, event) {
         }
     }
 }
+async function cveReedit(elem, event) {
+    if (event) event.preventDefault();
+    var cveId = elem && elem.getAttribute('data');
+    if (!cveId) return;
+    try {
+        await csClient.getCve(cveId);
+    } catch (e) {
+        if (e == '404' || (e && e.error == 'CVE_RECORD_DNE')) {
+            cveShowError({ error: 'Not re-editable', message: 'This CVE ID has no record to re-edit. It cannot be republished.' });
+        } else {
+            cveShowError(e);
+        }
+        return;
+    }
+    var skeleton = {
+        cveMetadata: {
+            cveId: cveId,
+            assigner: csCache && csCache.orgInfo ? csCache.orgInfo.UUID : '',
+            state: 'PUBLISHED'
+        }
+    };
+    cveLoadIntoEditor(skeleton, cveId, 'Re-editing ' + cveId, publicEditorOption);
+}
+
 async function cveLoadCnaList() {
     if (_cnaListCache) return _cnaListCache;
     return new Promise(function (resolve, reject) {
