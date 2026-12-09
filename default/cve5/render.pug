@@ -264,9 +264,8 @@ mixin containerIdentity(con, cve)
     - var quote = (cList && cList.indexOf(' ') !== -1) ? '"' : '';
     - var cnaName = con && con.shortName ? con.shortName : (cve && cve.cveMetadata ? cve.cveMetadata.assignerShortName : false);
     - if (typeof cna !== 'undefined' && cna && cList && cna[cList] && cna[cList].n) { cnaName = cna[cList].n; }
-    - var publicDate = con && con.datePublic ? con.datePublic : (cve && cve.cveMetadata ? cve.cveMetadata.datePublished : false);
     - var publishDate = (cve && cve.cveMetadata ? cve.cveMetadata.datePublished : false) || (con ? con.datePublic : false);
-    if con.url || cnaName || publicDate || (con.dateUpdated || publishDate)
+    if con.url || cnaName || publishDate || con.dateUpdated
         .cna.pad
             if con.url
                 a(href=cList ? '?CNA:'+quote+cList+quote : false)
@@ -278,8 +277,8 @@ mixin containerIdentity(con, cve)
                             a.bld(href=cList ? '?CNA:'+quote+cList+quote : false)=cnaName
                         if con.url
                             +safeLink(con.url)(class="vgi-globe")
-                +renderDate(publicDate)
-                if (con.dateUpdated || publishDate) && con.dateUpdated != publishDate
+                +renderDate(publishDate)
+                if con.dateUpdated && con.dateUpdated != publishDate
                     |  (updated 
                     +renderDate(con.dateUpdated)
                     |)
