@@ -1125,8 +1125,17 @@ function cveLoadIntoEditor(res, cveId, message, edOpts) {
     portalFocusEditor();
 }
 
+// The public CVE Services API of the portal the user selected. Reading a
+// record must not fall back to production when a test or local portal is
+// selected, or a test reservation can appear to be taken by a production
+// record with the same ID.
+function getPortalCveApiUrl() {
+    const settings = getStoredPortalSettings();
+    return normalizePortalUrl(settings.portalUrl || (csCache && csCache.url));
+}
+
 async function cveFetchRawFromCveOrg(cveId) {
-    const response = await fetch('https://cveawg.mitre.org/api/cve/' + cveId, {
+    const response = await fetch(getPortalCveApiUrl() + '/cve/' + cveId, {
         method: 'GET',
         credentials: 'omit',
         headers: { 'Accept': 'application/json, text/plain, */*' }
@@ -1143,10 +1152,11 @@ async function cveLoadFromCveOrg(cveId, suppressErrors) {
     try {
         var data = await cveFetchRawFromCveOrg(cveId);
         if (data) {
-            cveLoadIntoEditor(data, cveId, "Loaded " + cveId + " from CVE.org");
+            var portalType = (csCache && csCache.portalType) ? csCache.portalType : getStoredPortalSettings().portalType;
+            cveLoadIntoEditor(data, cveId, "Loaded " + cveId + " from CVE Services (" + portalType + ")");
             return data;
         } else if (!suppressErrors) {
-            errMsg.textContent = "CVE not found in CVE.org!";
+            errMsg.textContent = "CVE not found in CVE Services!";
             infoMsg.textContent = "";
         }
     } catch (e) {
@@ -1154,7 +1164,7 @@ async function cveLoadFromCveOrg(cveId, suppressErrors) {
             errMsg.textContent = "Failed to load valid CVE Record";
             infoMsg.textContent = "";
         }
-        console.error('Failed to fetch from CVE.org:', e);
+        console.error('Failed to fetch from CVE Services:', e);
     } finally {
         loadFeedback.cancel();
     }
@@ -1726,7 +1736,7 @@ async function cveFetchCurrentPortalDoc(cveId) {
             }
         }
     }
-    // Fall back to the public CVE.org API (no auth required).
+    // Fall back to the public API of the selected portal (no auth required).
     try {
         var data = await cveFetchRawFromCveOrg(cveId);
         if (data) {
