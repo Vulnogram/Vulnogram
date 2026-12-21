@@ -1,4 +1,4 @@
-FROM node:22
+FROM --platform=linux/amd64 node:24
 
 # Create unprivileged user
 
