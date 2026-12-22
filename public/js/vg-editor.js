@@ -4425,6 +4425,7 @@ if (typeof(defaultTab) !== 'undefined') {
     }
 }
 var insync = false;
+var pendingEditorValue;
 
 function Tabs(tabGroupId, tabOpts, primary) {
     var elem = document.getElementById(tabGroupId);
@@ -4697,13 +4698,22 @@ var defaultTabs = {
     editorTab: {
         setValue: function (val) {
             insync = true;
-            docEditor.setValue(val);
-            insync = false;
+            pendingEditorValue = val;
+            loadJSON(val, null, undefined, undefined, function () {
+                pendingEditorValue = undefined;
+                insync = false;
+            });
         },
         getValue: function () {
+            if (pendingEditorValue !== undefined) {
+                return pendingEditorValue;
+            }
             return docEditor.getValue();
         },
         validate: function (x) {
+            if (pendingEditorValue !== undefined) {
+                return 1;
+            }
             var errors = [];
             if (x) {
                 errors = docEditor.validate(x);
@@ -4793,7 +4803,7 @@ initDraftsSidebar();
 initRealtime();
 window.addEventListener('popstate', handleHistoryNavigation);
 
-function loadJSON(res, id, message, editorOptions) {
+function loadJSON(res, id, message, editorOptions, onReady) {
     draftsSetBaseline(null);
     // workaround for JSON Editor issue with clearing arrays
     // https://github.com/jdorn/json-editor/issues/617
@@ -4803,6 +4813,9 @@ function loadJSON(res, id, message, editorOptions) {
     docEditor = new JSONEditor(document.getElementById('docEditor'), editorOptions ? editorOptions : docEditorOptions);
     docEditor.on('ready', async function () {
         await docEditor.root.setValue(res, true);
+        if (typeof onReady === 'function') {
+            onReady();
+        }
         if (docEditor && typeof docEditor.getValue === 'function') {
             draftsSetBaseline(docEditor.getValue());
         }
