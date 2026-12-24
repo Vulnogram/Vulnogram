@@ -697,7 +697,9 @@ function renderRecentCveList() {
             if (recentCveUi.toggle) {
                 recentCveUi.toggle.checked = true;
             }
-            var recentLoader = (typeof cveLoadFromCveOrg === 'function') ? cveLoadFromCveOrg : cveLoad;
+            // cveLoad uses the selected portal and its session, so a recent
+            // reservation loads from the same instance instead of the public API.
+            var recentLoader = (typeof cveLoad === 'function') ? cveLoad : cveLoadFromCveOrg;
             if (typeof recentLoader === 'function') {
                 Promise.resolve(recentLoader(cveId)).catch(function (err) {
                     console.warn('recent cveLoad error:', err);
