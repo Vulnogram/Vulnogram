@@ -642,6 +642,7 @@ class SimpleHtml {
         this.options = Object.assign({
             content: '',
             placeholder: 'Start typing...',
+            plainText: false,
             toolbar: [
                 'bold', 'italic', 'underline', '|',
                 'h1', 'h2', 'h3', 'p', 'blockquote', 'code', 'removeFormat','|',
@@ -665,6 +666,7 @@ class SimpleHtml {
                 removeFormat: 'noformat'
             }
         }, options);
+        this.plainText = !!this.options.plainText;
 
         // Undo/Redo Stacks
         this.history = [];
@@ -727,6 +729,10 @@ class SimpleHtml {
 
         this.initTablePicker();
 
+        if (this.plainText) {
+            this.setPlainText(true, false);
+        }
+
         // Initialize History
         this.saveHistory();
 
@@ -764,6 +770,44 @@ class SimpleHtml {
 
             this.toolbar.appendChild(btn);
         });
+
+        const plainLabel = document.createElement('label');
+        plainLabel.className = 'vgh-plain';
+        const plainCheck = document.createElement('input');
+        plainCheck.type = 'checkbox';
+        plainCheck.checked = this.plainText;
+        plainCheck.setAttribute('aria-label', 'Text only');
+        plainCheck.addEventListener('change', () => this.setPlainText(plainCheck.checked));
+        plainLabel.append(plainCheck, document.createTextNode('Text only'));
+        this.toolbar.appendChild(plainLabel);
+        this.plainCheck = plainCheck;
+    }
+
+    setPlainText(enabled, save) {
+        this.plainText = !!enabled;
+        if (this.plainCheck) this.plainCheck.checked = this.plainText;
+        if (this.plainText) {
+            if (this.sourceArea && this.sourceArea.style.display === 'block') {
+                this.sourceArea.style.display = 'none';
+                this.contentArea.style.display = 'block';
+            }
+            this.removeAllFormatting(false);
+            this.contentArea.setAttribute('contenteditable', 'plaintext-only');
+        } else {
+            this.contentArea.setAttribute('contenteditable', 'true');
+        }
+        this.container.classList.toggle('plain-text', this.plainText);
+        this.updatePlainTextButtons();
+        if (save !== false) this.saveHistory();
+        this.updateToolbarState();
+    }
+
+    updatePlainTextButtons() {
+        const allowed = ['removeFormat'];
+        this.toolbar.querySelectorAll('button[data-command]').forEach((btn) => {
+            if (btn.dataset.command === 'undo' || btn.dataset.command === 'redo') return;
+            btn.disabled = this.plainText && !allowed.includes(btn.dataset.command);
+        });
     }
 
     getButtonLabel(tool) {
@@ -800,6 +844,11 @@ class SimpleHtml {
 
         // Handle Paste
         this.contentArea.addEventListener('paste', (e) => this.handlePaste(e));
+        this.contentArea.addEventListener('beforeinput', (e) => {
+            if (this.plainText && e.inputType && e.inputType.indexOf('format') === 0) {
+                e.preventDefault();
+            }
+        });
 
         document.addEventListener('mousedown', (e) => {
             if (!this.tablePicker || this.tablePicker.style.display !== 'block') return;
@@ -1092,6 +1141,7 @@ class SimpleHtml {
         if (btnRedo) btnRedo.disabled = this.historyIndex >= this.history.length - 1;
 
         this.syncUrlFormWithSelection();
+        this.updatePlainTextButtons();
     }
 
     handlePaste(e) {
@@ -1100,6 +1150,11 @@ class SimpleHtml {
         const html = data.getData('text/html');
         const text = data.getData('text');
 
+        if (this.plainText) {
+            document.execCommand('insertText', false, text);
+            return;
+        }
+
         // Favor HTML, but strictly sanitize it
         const content = html ? this.sanitize(html) : text.replace(/\n/g, '<br>');
 
@@ -1107,6 +1162,9 @@ class SimpleHtml {
     }
 
     execCommand(command, btn) {
+        if (this.plainText && !['undo', 'redo', 'removeFormat'].includes(command)) {
+            return;
+        }
         this.contentArea.focus();
 
         // Snapshot for undo - normally handled by input, but some commands might use modal/etc
@@ -1160,7 +1218,7 @@ class SimpleHtml {
         this.updateToolbarState();
     }
 
-    removeAllFormatting() {
+    removeAllFormatting(save) {
         const lines = (this.contentArea.innerText || '').replace(/\r\n/g, '\n').split('\n');
         const fragment = document.createDocumentFragment();
         lines.forEach((line, index) => {
@@ -1169,7 +1227,7 @@ class SimpleHtml {
         });
         this.contentArea.innerHTML = '';
         this.contentArea.appendChild(fragment);
-        this.saveHistory();
+        if (save !== false) this.saveHistory();
     }
 
     saveHistory() {
@@ -4019,6 +4077,9 @@ JSONEditor.defaults.editors.simplehtml = class simplehtml extends JSONEditor.def
         };
         if (placeholder) {
             options.placeholder = placeholder;
+        }
+        if (this.options && this.options.plainText) {
+            options.plainText = true;
         }
         this.simpleHtml = new SimpleHtml(this.simpleHtmlHost, options);
 
